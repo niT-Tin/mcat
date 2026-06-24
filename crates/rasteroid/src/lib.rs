@@ -104,9 +104,7 @@ impl Encoder for RasterEncoder {
             RasterEncoder::Kitty => {
                 #[cfg(target_os = "linux")]
                 if crossterm::tty::IsTty::is_tty(&std::io::stdout()) {
-                    return unsafe {
-                        kitty_encoder::encode_frames_fast(frames, out, wininfo, offset, print_at)
-                    };
+                    return kitty_encoder::encode_frames_fast(frames, out, wininfo, offset, print_at);
                 }
                 kitty_encoder::encode_frames(frames, out, wininfo, offset, print_at)
             }
