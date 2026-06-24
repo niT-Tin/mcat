@@ -99,14 +99,10 @@ impl Encoder for RasterEncoder {
         print_at: Option<(u16, u16)>,
     ) -> Result<(), RasterError> {
         match self {
-            // macos max shm obj is like 32 i think, if we'll try this on macos, the app will be
-            // killed and the shm objs leaked..
             RasterEncoder::Kitty => {
                 #[cfg(target_os = "linux")]
                 if crossterm::tty::IsTty::is_tty(&std::io::stdout()) {
-                    return unsafe {
-                        kitty_encoder::encode_frames_fast(frames, out, wininfo, offset, print_at)
-                    };
+                    return kitty_encoder::encode_frames_fast(frames, out, wininfo, offset, print_at);
                 }
                 kitty_encoder::encode_frames(frames, out, wininfo, offset, print_at)
             }

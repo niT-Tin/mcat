@@ -282,49 +282,15 @@ fn process_frame(
     Ok(())
 }
 
-/// # Safety
-///
-/// this method is considered unsafe because it leaks memory to the os shared memory.
-/// terminals such as kitty clear the shared memory after consuming, but it won't be certain on
-/// every terminal. also saving the video for future use will include having memory spent on this
-/// and not storage.
 #[cfg(target_os = "linux")]
-pub unsafe fn encode_frames_fast(
+pub fn encode_frames_fast(
     frames: &mut dyn Iterator<Item = VideoFrame>,
     out: &mut impl Write,
     wininfo: &Wininfo,
     offset: Option<u16>,
     print_at: Option<(u16, u16)>,
 ) -> Result<(), RasterError> {
-    let id = encode_frames_sep(frames, out, true, wininfo, offset, print_at)?;
-
-    // fork a cleanup process that gives the terminal time to consume the shm objects
-    let first_shm = format!("mcat-video-{id}-0");
-    if shared_memory_fork::ShmemConf::new()
-        .os_id(&first_shm)
-        .open()
-        .is_ok()
-    {
-        let pid = unsafe { libc::fork() };
-        if pid == 0 {
-            unsafe { libc::setsid() };
-            std::thread::sleep(std::time::Duration::from_millis(200));
-            let mut index = 0;
-            loop {
-                let name = format!("mcat-video-{id}-{index}");
-                match shared_memory_fork::ShmemConf::new().os_id(&name).open() {
-                    Ok(mut shmem) => {
-                        shmem.set_owner(true);
-                        drop(shmem);
-                        index += 1;
-                    }
-                    Err(_) => break,
-                }
-            }
-            std::process::exit(0);
-        }
-    }
-
+    encode_frames_sep(frames, out, false, wininfo, offset, print_at)?;
     Ok(())
 }
 
